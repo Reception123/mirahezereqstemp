@@ -25,13 +25,17 @@ class RequestAccountViewer extends RequestViewer {
 	public function getFormDescriptor(): array {
 		$codex = new Codex();
 		$authority = $this->context->getAuthority();
+		$isHandler = $authority->isAllowed( 'handle-requestaccount' );
+		$isOwner = $this->requestManager->getRequester()->equals( $this->context->getUser() );
 
-		if ( !$authority->isAllowed( 'handle-requestaccount' ) ) {
+		if ( !$isHandler && !$isOwner ) {
 			$this->context->getOutput()->addHTML(
 				Html::errorBox( $this->context->msg( 'mirahezerequests-nopermission' )->escaped() )
 			);
 			return [];
 		}
+
+		$canSeeIp = $isOwner || $this->requestManager->canSeeIp( $this->context->getUser() );
 
 		$formDescriptor = [
 			'username' => [
@@ -67,21 +71,6 @@ class RequestAccountViewer extends RequestViewer {
 					$this->requestManager->getTimestamp(), true
 				),
 			],
-			'ip' => [
-				'label-message' => 'mirahezerequests-label-ip',
-				'type' => 'info',
-				'section' => 'details',
-				'default' => $this->requestManager->getIp(),
-			],
-			'status' => [
-				'label-message' => 'mirahezerequests-label-status',
-				'type' => 'text',
-				'readonly' => true,
-				'section' => 'details',
-				'default' => $this->context->msg(
-					'mirahezerequests-status-' . $this->requestManager->getStatus()
-				)->text(),
-			],
 			'reason' => [
 				'label-message' => 'requestaccount-reason',
 				'type' => 'text',
@@ -111,15 +100,43 @@ class RequestAccountViewer extends RequestViewer {
 			],
 		];
 
-		$info = '';
-		$invalidStatus = $this->requestManager->invalidStatus();
-
-		$blocks = $this->requestManager->getIpBlocks();
-		if ( $blocks ) {
-			$info .= $codex->message()->setContentText( implode( "\n", $blocks ) )->build()->getHtml();
+		if ( $canSeeIp ) {
+			$formDescriptor['ip'] = [
+				'label-message' => 'mirahezerequests-label-ip',
+				'type' => 'info',
+				'section' => 'details',
+				'default' => $this->requestManager->getIp(),
+			];
 		}
 
-		if ( $authority->isAllowed( 'handle-requestaccount' ) ) {
+		$invalidStatus = $this->requestManager->invalidStatus();
+
+		if ( $invalidStatus ) {
+			$formDescriptor['resolved-info'] = [
+				'type' => 'info',
+				'default' => $this->buildResolvedInfoHtml(),
+				'raw' => true,
+				'section' => 'details',
+			];
+		} else {
+			$formDescriptor['status'] = [
+				'label-message' => 'mirahezerequests-label-status',
+				'type' => 'text',
+				'readonly' => true,
+				'section' => 'details',
+				'default' => $this->context->msg(
+					'mirahezerequests-status-' . $this->requestManager->getStatus()
+				)->text(),
+			];
+		}
+
+		if ( $isHandler ) {
+			$info = '';
+			$blocks = $this->requestManager->getIpBlocks();
+			if ( $blocks ) {
+				$info .= $codex->message()->setContentText( implode( "\n", $blocks ) )->build()->getHtml();
+			}
+
 			$formDescriptor['handle-info'] = [
 				'type' => 'info',
 				'default' => $info,
@@ -127,14 +144,7 @@ class RequestAccountViewer extends RequestViewer {
 				'section' => 'handling',
 			];
 
-			if ( $invalidStatus ) {
-				$formDescriptor['handle-resolved'] = [
-					'type' => 'info',
-					'default' => $this->context->msg( 'mirahezerequests-status-conflict' )->escaped(),
-					'raw' => true,
-					'section' => 'handling',
-				];
-			} else {
+			if ( !$invalidStatus ) {
 				$formDescriptor += [
 					'submit-accept' => [
 						'type' => 'submit',
@@ -159,6 +169,44 @@ class RequestAccountViewer extends RequestViewer {
 		}
 
 		return $formDescriptor;
+	}
+
+	private function buildResolvedInfoHtml(): string {
+		$rows = [
+			'mirahezerequests-label-status' => htmlspecialchars( $this->context->msg(
+				'mirahezerequests-status-' . $this->requestManager->getStatus()
+			)->text() ),
+		];
+
+		$completedTimestamp = $this->requestManager->getCompletedTimestamp();
+		if ( $completedTimestamp ) {
+			$rows['mirahezerequests-label-completed-date'] = htmlspecialchars(
+				$this->context->getLanguage()->timeanddate( $completedTimestamp, true )
+			);
+		}
+
+		$completedUser = $this->requestManager->getCompletedUser();
+		if ( $completedUser ) {
+			$rows['mirahezerequests-label-donetby'] = htmlspecialchars( $completedUser->getName() ) .
+				Linker::userToolLinks( $completedUser->getId(), $completedUser->getName() );
+		}
+
+		$notes = $this->requestManager->getNotes();
+		if ( $notes !== '' ) {
+			$rows['mirahezerequests-label-notes'] = nl2br( htmlspecialchars( $notes ) );
+		}
+
+		$html = Html::openElement( 'dl', [ 'class' => 'mirahezerequests-resolved-info' ] );
+		foreach ( $rows as $labelKey => $valueHtml ) {
+			$html .= Html::element( 'dt',
+				[ 'style' => 'font-weight:bold;margin-top:0.5em;' ],
+				$this->context->msg( $labelKey )->text()
+			);
+			$html .= Html::rawElement( 'dd', [ 'style' => 'margin-left:1.5em;' ], $valueHtml );
+		}
+		$html .= Html::closeElement( 'dl' );
+
+		return $html;
 	}
 
 	public function getForm( int $requestId ): CodexHTMLFormTabs {
@@ -207,7 +255,7 @@ class RequestAccountViewer extends RequestViewer {
 			// status; this is just an in-flight marker so the request
 			// can't be actioned again while it's being processed.
 			$this->requestManager->setStatus( self::STATUS_STARTING );
-			$this->requestManager->executeJob();
+			$this->requestManager->executeJob( $this->context->getUser() );
 
 			$logEntry = new ManualLogEntry( 'requestaccount', 'accept' );
 			$logEntry->setPerformer( $this->context->getUser() );
@@ -221,7 +269,9 @@ class RequestAccountViewer extends RequestViewer {
 
 		if ( isset( $formData['submit-decline'] ) ) {
 			$this->requestManager->sendDeclineEmail( $formData['submit-decline-reason'] );
-			$this->requestManager->setStatus( self::STATUS_DECLINED );
+			$this->requestManager->resolve(
+				self::STATUS_DECLINED, $this->context->getUser(), $formData['submit-decline-reason']
+			);
 
 			$logEntry = new ManualLogEntry( 'requestaccount', 'decline' );
 			$logEntry->setPerformer( $this->context->getUser() );

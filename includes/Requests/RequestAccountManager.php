@@ -4,12 +4,16 @@ namespace Miraheze\MirahezeRequests\Requests;
 
 use MediaWiki\Block\BlockManager;
 use MediaWiki\Block\CompositeBlock;
+use MediaWiki\Config\Config;
 use MediaWiki\JobQueue\JobQueueGroupFactory;
 use MediaWiki\JobQueue\JobSpecification;
 use MediaWiki\Mail\MailAddress;
 use MediaWiki\Mail\UserMailer;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
+use MediaWiki\User\UserGroupManager;
+use MediaWiki\User\UserIdentity;
+use Miraheze\MirahezeRequests\ConfigNames;
 use Miraheze\MirahezeRequests\Jobs\CreateAccountJob;
 use Miraheze\MirahezeRequests\MirahezeRequestsStatus;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsDatabaseService;
@@ -21,6 +25,8 @@ class RequestAccountManager extends RequestManager {
 		private readonly MirahezeRequestsDatabaseService $dbService,
 		private readonly UserFactory $userFactory,
 		private readonly BlockManager $blockManager,
+		private readonly Config $config,
+		private readonly UserGroupManager $userGroupManager,
 	) {
 		parent::__construct(
 			'account',
@@ -29,13 +35,56 @@ class RequestAccountManager extends RequestManager {
 		);
 	}
 
-	public function executeJob(): void {
+	/**
+	 * Whether the given user is allowed to see requesters' IP addresses.
+	 * Controlled by $wgMirahezeRequestsIPVisibilityGroups: if empty, this
+	 * is always true (the handle-requestaccount right alone is enough,
+	 * matching prior behaviour); if set, the user must also be in one of
+	 * the configured groups.
+	 */
+	public function canSeeIp( UserIdentity $user ): bool {
+		$groups = $this->config->get( ConfigNames::IPVisibilityGroups );
+		if ( !$groups ) {
+			return true;
+		}
+
+		$userGroups = $this->userGroupManager->getUserEffectiveGroups( $user );
+		return (bool)array_intersect( $groups, $userGroups );
+	}
+
+	public function executeJob( User $performer ): void {
 		$this->jobQueueGroupFactory->makeJobQueueGroup()->push(
 			new JobSpecification(
 				CreateAccountJob::JOB_NAME,
-				[ 'id' => $this->getId() ]
+				[ 'id' => $this->getId(), 'performer' => $performer->getName() ]
 			)
 		);
+	}
+
+	/**
+	 * Marks the request as resolved: sets the final status, and records
+	 * when it was resolved, by whom, and any notes on the outcome.
+	 */
+	public function resolve( string $status, User $performer, string $notes = '' ): void {
+		$dbw = $this->dbService->getDbw();
+		$timestamp = $dbw->timestamp();
+
+		$dbw->newUpdateQueryBuilder()
+			->update( 'account_requests' )
+			->set( [
+				'request_status' => $status,
+				'request_completed_timestamp' => $timestamp,
+				'request_completed_actor' => $performer->getActorId(),
+				'request_notes' => $notes,
+			] )
+			->where( [ 'request_id' => $this->getId() ] )
+			->caller( __METHOD__ )
+			->execute();
+
+		$this->row->request_status = $status;
+		$this->row->request_completed_timestamp = $timestamp;
+		$this->row->request_completed_actor = $performer->getActorId();
+		$this->row->request_notes = $notes;
 	}
 
 	public function sendDeclineEmail( string $reason ): void {
@@ -125,6 +174,22 @@ class RequestAccountManager extends RequestManager {
 
 	public function getIp() {
 		return $this->row->request_ip;
+	}
+
+	public function getCompletedTimestamp() {
+		return $this->row->request_completed_timestamp;
+	}
+
+	public function getCompletedUser(): ?User {
+		if ( !$this->row->request_completed_actor ) {
+			return null;
+		}
+
+		return $this->userFactory->newFromActorId( $this->row->request_completed_actor );
+	}
+
+	public function getNotes(): string {
+		return $this->row->request_notes ?? '';
 	}
 
 	public function userExists(): bool {

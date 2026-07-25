@@ -56,6 +56,9 @@ CREATE TABLE /*_*/account_requests (
   request_ccemail TINYINT UNSIGNED DEFAULT 0 NOT NULL,
   request_comments BLOB DEFAULT '' NOT NULL,
   request_ip VARCHAR(45) NOT NULL,
+  request_completed_timestamp BINARY(14) DEFAULT NULL,
+  request_completed_actor BIGINT UNSIGNED DEFAULT NULL,
+  request_notes BLOB DEFAULT '' NOT NULL,
   INDEX account_request_actor_timestamp (
     request_actor, request_timestamp
   ),

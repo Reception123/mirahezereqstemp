@@ -129,7 +129,8 @@
 		"RequestAccount": {
 			"class": "Miraheze\\MirahezeRequests\\Specials\\SpecialRequestAccount",
 			"services": [
-				"MirahezeRequestsDatabaseService"
+				"MirahezeRequestsDatabaseService",
+				"UserNameUtils"
 			]
 		},
 		"RequestAccountQueue": {
@@ -192,6 +193,14 @@
 		"RenameWikiHelpUrl": {
 			"value": "",
 			"description": "Full URL. If set, adds a help URL to Special:RequestRenameWiki."
+		},
+		"MirahezeRequestsIPVisibilityGroups": {
+			"value": [],
+			"description": "Array of user group names allowed to see requesters' IP addresses on requests that capture one (e.g. account requests). If empty, anyone with the relevant handle-* right can see IPs (previous behaviour). If non-empty, handlers must also be in one of these groups."
+		},
+		"MirahezeRequestsIPRetentionDays": {
+			"value": 90,
+			"description": "Number of days to retain requesters' IP addresses before they are purged by the PurgeOldRequestIPs maintenance script. Set to 0 to disable purging. This does not run automatically; it must be scheduled (e.g. via cron)."
 		},
 		"RenameWikiInterwikiMap": {
 			"value": [],

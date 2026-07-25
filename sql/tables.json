@@ -224,6 +224,24 @@
 				"comment": "The IP address the request was submitted from",
 				"type": "string",
 				"options": { "notnull": true, "length": 45 }
+			},
+			{
+				"name": "request_completed_timestamp",
+				"comment": "When the request was resolved (accepted/declined/failed)",
+				"type": "mwtimestamp",
+				"options": { "notnull": false }
+			},
+			{
+				"name": "request_completed_actor",
+				"comment": "Who resolved the request",
+				"type": "bigint",
+				"options": { "notnull": false, "unsigned": true }
+			},
+			{
+				"name": "request_notes",
+				"comment": "Notes on how the request was resolved",
+				"type": "blob",
+				"options": { "notnull": true, "length": 65530, "default": "" }
 			}
 		],
 		"indexes": [

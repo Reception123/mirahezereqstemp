@@ -53,6 +53,9 @@ CREATE TABLE account_requests (
   request_ccemail SMALLINT DEFAULT 0 NOT NULL,
   request_comments TEXT DEFAULT '' NOT NULL,
   request_ip VARCHAR(45) NOT NULL,
+  request_completed_timestamp TIMESTAMPTZ DEFAULT NULL,
+  request_completed_actor BIGINT DEFAULT NULL,
+  request_notes TEXT DEFAULT '' NOT NULL,
   PRIMARY KEY(request_id)
 );
 

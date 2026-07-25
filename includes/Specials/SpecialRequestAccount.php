@@ -2,18 +2,23 @@
 
 namespace Miraheze\MirahezeRequests\Specials;
 
+use MediaWiki\Message\Message;
+use MediaWiki\User\UserNameUtils;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsDatabaseService;
 
 class SpecialRequestAccount extends SpecialRequest {
 
-	public function __construct( MirahezeRequestsDatabaseService $dbService	) {
+	public function __construct(
+		MirahezeRequestsDatabaseService $dbService,
+		private readonly UserNameUtils $userNameUtils,
+	) {
 		parent::__construct( 'Account', 'request-account', $dbService );
 	}
 
 	protected function getFormFields(): array {
 		return [
 			'email' => [
-				'type' => 'text',
+				'type' => 'email',
 				'label-message' => 'requestaccount-email',
 				'required' => true,
 			],
@@ -41,6 +46,7 @@ class SpecialRequestAccount extends SpecialRequest {
 				'label-message' => 'requestaccount-username',
 				'help-message' => 'requestaccount-username-help',
 				'required' => true,
+				'validation-callback' => [ $this, 'isValidUsername' ],
 			],
 			'comments' => [
 				'type' => 'textarea',
@@ -56,6 +62,18 @@ class SpecialRequestAccount extends SpecialRequest {
 				'required' => true,
 			]
 		];
+	}
+
+	public function isValidUsername( ?string $username ): Message|true {
+		if ( !$username ) {
+			return $this->msg( 'htmlform-required' );
+		}
+
+		if ( !$this->userNameUtils->isCreatable( $username ) ) {
+			return $this->msg( 'requestaccount-username-invalid' );
+		}
+
+		return true;
 	}
 
 	protected function getRequestTable(): string {
