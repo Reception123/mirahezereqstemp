@@ -39,12 +39,8 @@
 		"RenameWikiJob": {
 			"class": "Miraheze\\MirahezeRequests\\Jobs\\RenameWikiJob",
 			"services": [
-				"ConnectionProvider",
-				"MirahezeRequestsConfig",
-				"RenameWikiHookRunner",
-				"RenameWikiRequestManager",
 				"JobQueueGroupFactory",
-				"WikiImporterFactory"
+				"RenameWikiRequestManager"
 			],
 			"needsPage": false
 		},
@@ -158,6 +154,15 @@
 			"optional_services": [
 				"ManageWikiModuleFactory"
 			]
+		},
+		"RequestRenameWikiQueue": {
+			"class": "Miraheze\\MirahezeRequests\\Specials\\Queue\\SpecialRequestRenameWikiQueue",
+			"services": [
+				"MirahezeRequestsDatabaseService",
+				"RenameWikiRequestManager",
+				"MirahezeRequestsValidator",
+				"UserFactory"
+			]
 		}
 	},
 	"ResourceModules": {
@@ -247,6 +252,12 @@
 		},
 		"UserGetReservedNames": {
 			"handler": "Main"
+		},
+		"GetAllBlockActions": {
+			"handler": "Main"
+		},
+		"BeforeCreateEchoEvent": {
+			"handler": "Notifications"
 		}
 	},
 	"HookHandlers": {
@@ -254,7 +265,16 @@
 			"class": "Miraheze\\MirahezeRequests\\Hooks\\Handlers\\Installer"
 		},
 		"Main": {
-			"class": "Miraheze\\MirahezeRequests\\Hooks\\Handlers\\Main"
+			"class": "Miraheze\\MirahezeRequests\\Hooks\\Handlers\\Main",
+			"services": [
+				"ConnectionProvider"
+			]
+		},
+		"Notifications": {
+			"class": "Miraheze\\MirahezeRequests\\Hooks\\Handlers\\Notifications",
+			"services": [
+				"ConnectionProvider"
+			]
 		}
 	},
 	"DatabaseVirtualDomains": [

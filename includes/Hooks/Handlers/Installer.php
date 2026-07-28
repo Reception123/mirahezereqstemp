@@ -17,6 +17,11 @@ class Installer implements LoadExtensionSchemaUpdatesHook {
 		);
 
 		$updater->addExtensionTable(
+			'renamewiki_request_comments',
+			"$dir/$dbType/tables-generated.sql"
+		);
+
+		$updater->addExtensionTable(
 			'account_requests',
 			"$dir/$dbType/tables-generated.sql"
 		);

@@ -6,8 +6,8 @@ CREATE TABLE /*_*/renamewiki_requests (
   request_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
   request_actor BIGINT UNSIGNED NOT NULL,
   request_timestamp BLOB NOT NULL,
-  request_source VARCHAR(255) NOT NULL,
-  request_target VARCHAR(64) NOT NULL,
+  request_oldwiki VARCHAR(64) NOT NULL,
+  request_newwiki VARCHAR(64) NOT NULL,
   request_reason BLOB NOT NULL,
   request_status TEXT NOT NULL,
   request_locked SMALLINT UNSIGNED DEFAULT 0 NOT NULL,
@@ -20,7 +20,9 @@ CREATE INDEX request_actor_timestamp ON /*_*/renamewiki_requests (
 
 CREATE INDEX request_timestamp ON /*_*/renamewiki_requests (request_timestamp);
 
-CREATE INDEX request_target ON /*_*/renamewiki_requests (request_target);
+CREATE INDEX request_oldwiki ON /*_*/renamewiki_requests (request_oldwiki);
+
+CREATE INDEX request_newwiki ON /*_*/renamewiki_requests (request_newwiki);
 
 CREATE INDEX request_status ON /*_*/renamewiki_requests (request_status);
 

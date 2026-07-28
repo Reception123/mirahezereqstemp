@@ -6,6 +6,7 @@ use MediaWiki\Config\Config;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
+use Miraheze\MirahezeRequests\Requests\RenameWikiRequestManager;
 use Miraheze\MirahezeRequests\Requests\RequestAccountManager;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsDatabaseService;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsValidator;
@@ -21,6 +22,22 @@ return [
 			$services->getUserGroupManager()
 		);
 	},
+	'RenameWikiRequestManager' => static function ( MediaWikiServices $services ): RenameWikiRequestManager {
+		return new RenameWikiRequestManager(
+			$services->getActorStoreFactory(),
+			$services->getExtensionRegistry(),
+			$services->getJobQueueGroupFactory(),
+			$services->getLinkRenderer(),
+			RequestContext::getMain(),
+			$services->get( 'MirahezeRequestsConfig' ),
+			$services->get( 'MirahezeRequestsDatabaseService' ),
+			$services->getUserFactory(),
+			$services->getUserGroupManagerFactory(),
+			$services->has( 'ManageWikiModuleFactory' )
+				? $services->get( 'ManageWikiModuleFactory' )
+				: null
+		);
+	},
 	'MirahezeRequestsConfig' => static function ( MediaWikiServices $services ): Config {
 		return $services->getConfigFactory()->makeConfig( 'MirahezeRequests' );
 	},
@@ -33,7 +50,8 @@ return [
 			new ServiceOptions(
 				MirahezeRequestsValidator::CONSTRUCTOR_OPTIONS,
 				$services->get( 'MirahezeRequestsConfig' )
-			)
+			),
+			$services->getConnectionProvider()
 		);
 	}
 ];

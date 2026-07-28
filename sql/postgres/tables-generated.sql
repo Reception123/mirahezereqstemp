@@ -6,8 +6,8 @@ CREATE TABLE renamewiki_requests (
   request_id BIGSERIAL NOT NULL,
   request_actor BIGINT NOT NULL,
   request_timestamp TIMESTAMPTZ NOT NULL,
-  request_source VARCHAR(255) NOT NULL,
-  request_target VARCHAR(64) NOT NULL,
+  request_oldwiki VARCHAR(64) NOT NULL,
+  request_newwiki VARCHAR(64) NOT NULL,
   request_reason TEXT NOT NULL,
   request_status TEXT NOT NULL,
   request_locked SMALLINT DEFAULT 0 NOT NULL,
@@ -21,7 +21,9 @@ CREATE INDEX request_actor_timestamp ON renamewiki_requests (
 
 CREATE INDEX request_timestamp ON renamewiki_requests (request_timestamp);
 
-CREATE INDEX request_target ON renamewiki_requests (request_target);
+CREATE INDEX request_oldwiki ON renamewiki_requests (request_oldwiki);
+
+CREATE INDEX request_newwiki ON renamewiki_requests (request_newwiki);
 
 CREATE INDEX request_status ON renamewiki_requests (request_status);
 
