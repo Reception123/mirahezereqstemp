@@ -1,123 +1,103 @@
 <?php
 
-namespace Miraheze\MirahezeRequests;
+namespace Miraheze\MirahezeRequests\Specials\Pager;
 
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Linker\LinkRenderer;
-use MediaWiki\Pager\TablePager;
-use MediaWiki\SpecialPage\SpecialPage;
 use MediaWiki\User\UserFactory;
-use Wikimedia\Rdbms\IConnectionProvider;
+use Miraheze\MirahezeRequests\Services\MirahezeRequestsDatabaseService;
 
-class RenameWikiRequestQueuePager extends TablePager
-	implements MirahezeRequestsStatus {
+class RenameWikiRequestQueuePager extends RequestQueuePager {
+
+	private array $actorNameCache = [];
+	private string $oldwiki;
+	private string $newwiki;
 
 	public function __construct(
 		IContextSource $context,
-		IConnectionProvider $connectionProvider,
+		MirahezeRequestsDatabaseService $dbService,
 		LinkRenderer $linkRenderer,
-		private readonly UserFactory $userFactory,
-		private readonly string $requester,
-		private readonly string $status,
-		private readonly string $newwiki,
-		private readonly string $oldwiki
-
+		UserFactory $userFactory,
+		string $requester,
+		string $status,
+		string $type,
+		string $oldwiki,
+		string $newwiki
 	) {
-		parent::__construct( $context, $linkRenderer );
-		$this->mDb = $connectionProvider->getReplicaDatabase( 'virtual-mirahezerequests' );
+		parent::__construct( $context, $dbService, $linkRenderer, $userFactory, $requester, $status, $type );
+		$this->oldwiki = $oldwiki;
+		$this->newwiki = $newwiki;
 	}
 
 	/** @inheritDoc */
 	protected function getFieldNames(): array {
 		return [
-			'request_timestamp' => $this->msg( 'renamewiki-table-requested-date' )->text(),
-			'request_actor' => $this->msg( 'renamewiki-table-requester' )->text(),
-			'request_status' => $this->msg( 'renamewiki-table-status' )->text(),
-			'request_oldwiki' => $this->msg( 'renamewiki-table-oldwiki' )->text(),
-			'request_newwiki' => $this->msg( 'renamewiki-table-newwiki' )->text(),
+			'request_timestamp' => $this->msg( 'renamewiki-label-requested-date' )->text(),
+			'request_oldwiki' => $this->msg( 'renamewiki-label-oldwiki' )->text(),
+			'request_newwiki' => $this->msg( 'renamewiki-label-newwiki' )->text(),
+			'request_actor' => $this->msg( 'renamewiki-label-requester' )->text(),
+			'request_status' => $this->msg( 'status' )->text(),
 		];
 	}
 
-	/** @inheritDoc */
-	public function formatValue( $name, $value ): string {
-		if ( $value === null ) {
-			return '';
-		}
-
-		switch ( $name ) {
-			case 'request_timestamp':
-				$formatted = htmlspecialchars( $this->getLanguage()->userTimeAndDate(
-					$value, $this->getUser()
-				) );
-				break;
-			case 'request_newwiki':
-				$formatted = htmlspecialchars( $value );
-				break;
-			case 'request_status':
-				$row = $this->getCurrentRow();
-				$formatted = $this->getLinkRenderer()->makeLink(
-					SpecialPage::getTitleValueFor( 'RequestRenameWikiQueue', $row->request_id ),
-					$this->msg( "renamewiki-label-$value" )->text()
-				);
-				break;
-			case 'request_actor':
-				$user = $this->userFactory->newFromActorId( (int)$value );
-				$formatted = htmlspecialchars( $user->getName() );
-				break;
-			default:
-				$formatted = "Unable to format $name";
-		}
-
-		return $formatted;
+	private function formatTimestamp( $value ): string {
+		return htmlspecialchars( $this->getLanguage()->userTimeAndDate(
+			$value, $this->getUser()
+		) );
 	}
 
-	/** @inheritDoc */
-	public function getQueryInfo(): array {
-		$info = [
-			'tables' => [
-				'renamewiki_requests',
-			],
-			'fields' => [
-				'request_actor',
-				'request_id',
-				'request_status',
-				'request_timestamp',
-				'request_oldwiki',
-				'request_newwiki',
-			],
-			'conds' => [],
-			'joins_conds' => [],
-		];
-
-		if ( $this->newwiki ) {
-			$info['conds']['request_newwiki'] = $this->newwiki;
+	private function formatActorName( int $actorId ): string {
+		if ( !isset( $this->actorNameCache[$actorId] ) ) {
+			$user = $this->userFactory->newFromActorId( $actorId );
+			$this->actorNameCache[$actorId] = $user->getName();
 		}
+
+		return htmlspecialchars( $this->actorNameCache[$actorId] );
+	}
+
+	protected function formatRowValue( string $name, $value ): string {
+		return match ( $name ) {
+			'request_timestamp' => $this->formatTimestamp( $value ),
+			'request_oldwiki', 'request_newwiki' => htmlspecialchars( $value ),
+			'request_actor' => $this->formatActorName( (int)$value ),
+			default => "Unable to format $name",
+		};
+	}
+
+	protected function formatStatusLabel( string $status ): string {
+		return $this->msg( "renamewiki-label-$status" )->text();
+	}
+
+	protected function getTableName(): string {
+		return 'renamewiki_requests';
+	}
+
+	protected function getRequestFields(): array {
+		return [
+			'request_actor',
+			'request_id',
+			'request_status',
+			'request_timestamp',
+			'request_oldwiki',
+			'request_newwiki',
+		];
+	}
+
+	protected function getExtraConds(): array {
+		$conds = [];
 
 		if ( $this->oldwiki ) {
-			$info['conds']['request_oldwiki'] = $this->oldwiki;
+			$conds['request_oldwiki'] = $this->oldwiki;
 		}
 
-		if ( $this->requester ) {
-			$user = $this->userFactory->newFromName( $this->requester );
-			$info['conds']['request_actor'] = $user->getActorId();
+		if ( $this->newwiki ) {
+			$conds['request_newwiki'] = $this->newwiki;
 		}
 
-		if ( $this->status && $this->status !== '*' ) {
-			$info['conds']['request_status'] = $this->status;
-		} elseif ( !$this->status ) {
-			$info['conds']['request_status'] = self::STATUS_PENDING;
-		}
-
-		return $info;
+		return $conds;
 	}
 
-	/** @inheritDoc */
-	public function getDefaultSort(): string {
-		return 'request_id';
-	}
-
-	/** @inheritDoc */
-	protected function isFieldSortable( $field ): bool {
-		return $field !== 'request_actor';
+	protected function getStatusPageName(): string {
+		return 'RequestRenameWikiQueue';
 	}
 }

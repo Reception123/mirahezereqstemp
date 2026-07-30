@@ -22,13 +22,13 @@
 				"options": { "notnull": true }
 			},
 			{
-				"name": "request_source",
+				"name": "request_oldwiki",
 				"comment": "",
 				"type": "string",
-				"options": { "notnull": true }
+				"options": { "notnull": true, "length": 64 }
 			},
 			{
-				"name": "request_target",
+				"name": "request_newwiki",
 				"comment": "",
 				"type": "string",
 				"options": { "notnull": true, "length": 64 }
@@ -76,9 +76,15 @@
 				"unique": false
 			},
 			{
-				"name": "request_target",
+				"name": "request_oldwiki",
 				"comment": "",
-				"columns": [ "request_target" ],
+				"columns": [ "request_oldwiki" ],
+				"unique": false
+			},
+			{
+				"name": "request_newwiki",
+				"comment": "",
+				"columns": [ "request_newwiki" ],
 				"unique": false
 			},
 			{

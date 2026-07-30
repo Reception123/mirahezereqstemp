@@ -193,7 +193,7 @@ class RequestAccountViewer extends RequestViewer {
 
 		$notes = $this->requestManager->getNotes();
 		if ( $notes !== '' ) {
-			$rows['mirahezerequests-label-notes'] = nl2br( htmlspecialchars( $notes ) );
+			$rows['mirahezerequests-label-reason'] = nl2br( htmlspecialchars( $notes ) );
 		}
 
 		$html = Html::openElement( 'dl', [ 'class' => 'mirahezerequests-resolved-info' ] );

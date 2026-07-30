@@ -1,6 +1,6 @@
 <?php
 
-namespace Miraheze\MirahezeRequests;
+namespace Miraheze\MirahezeRequests\Specials\Viewer;
 
 use MediaWiki\Config\Config;
 use MediaWiki\Context\IContextSource;
@@ -10,21 +10,24 @@ use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\Linker\Linker;
 use MediaWiki\User\User;
 use MediaWiki\WikiMap\WikiMap;
+use Miraheze\MirahezeRequests\CodexHTMLFormTabs;
+use Miraheze\MirahezeRequests\ConfigNames;
+use Miraheze\MirahezeRequests\Requests\RenameWikiRequestManager;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsValidator;
-use OOUI\HtmlSnippet;
-use OOUI\MessageWidget;
+use Wikimedia\Codex\Utility\Codex;
 
-class RenameWikiRequestViewer implements MirahezeRequestsStatus {
+class RenameWikiRequestViewer extends RequestViewer {
 
 	public function __construct(
 		private readonly Config $config,
 		private readonly MirahezeRequestsValidator $validator,
 		private readonly IContextSource $context,
-		private readonly RequestAccountManager $requestManager
+		private readonly RenameWikiRequestManager $requestManager
 	) {
 	}
 
 	public function getFormDescriptor(): array {
+		$codex = new Codex();
 		$user = $this->context->getUser();
 		$authority = $this->context->getAuthority();
 
@@ -45,8 +48,6 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 				Html::errorBox( $this->context->msg( 'renamewiki-request-locked' )->escaped() )
 			);
 		}
-
-		$this->context->getOutput()->enableOOUI();
 
 		$formDescriptor = [
 			'oldwiki' => [
@@ -98,13 +99,12 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 				'label-message' => 'renamewiki-label-reason',
 				'default' => $this->requestManager->getReason(),
 				'raw' => true,
-				'cssclass' => 'ext-renamewiki-infuse',
 				'section' => 'details',
 			],
 		];
 
 		foreach ( $this->requestManager->getComments() as $comment ) {
-			$formDescriptor['comment' . $comment['timestamp'] ] = [
+			$formDescriptor[ 'comment' . $comment['timestamp'] ] = [
 				'type' => 'textarea',
 				'readonly' => true,
 				'section' => 'comments',
@@ -143,6 +143,7 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 					'section' => 'editing',
 					'required' => true,
 					'default' => $this->requestManager->getOldWiki(),
+					'validation-callback' => [ $this->validator, 'isValidDatabase' ],
 					'disabled' => $this->requestManager->isLocked(),
 				],
 				'edit-newwiki' => [
@@ -163,7 +164,6 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 					'default' => $this->requestManager->getReason(),
 					'validation-callback' => [ $this->validator, 'isValidReason' ],
 					'disabled' => $this->requestManager->isLocked(),
-					'raw' => true,
 				],
 				'submit-edit' => [
 					'type' => 'submit',
@@ -178,47 +178,40 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 			$validRequest = true;
 			$status = $this->requestManager->getStatus();
 
-			$info = new MessageWidget( [
-				'label' => new HtmlSnippet(
-						$this->context->msg( 'requestcustomdomain-info-groups',
-							$this->requestManager->getRequester()->getName(),
-							$this->requestManager->getTarget(),
-							$this->context->getLanguage()->commaList(
-								$this->requestManager->getUserGroupsFromTarget()
-							)
-						)->escaped(),
-					),
-				'type' => 'notice',
-			] );
+			$info = $codex->message()->setContentText(
+				$this->context->msg( 'renamewiki-info-groups',
+					$this->requestManager->getRequester()->getName(),
+					$this->requestManager->getOldWiki(),
+					$this->context->getLanguage()->commaList(
+						$this->requestManager->getUserGroupsFromTarget()
+					)
+				)->text()
+			)->build()->getHtml();
 
 			if ( $this->requestManager->isPrivate( forced: false ) ) {
-				$info .= new MessageWidget( [
-					'label' => new HtmlSnippet( $this->context->msg( 'renamewiki-info-request-private' )->escaped() ),
-					'type' => 'warning',
-				] );
+				$info .= $codex->message()
+					->setContentText( $this->context->msg( 'renamewiki-info-request-private' )->text() )
+					->setType( 'warning' )
+					->build()->getHtml();
 			}
 
 			if ( $this->requestManager->getRequester()->getBlock() ) {
-				$info .= new MessageWidget( [
-					'label' => new HtmlSnippet(
-							$this->context->msg( 'renamewiki-info-requester-blocked',
-								$this->requestManager->getRequester()->getName(),
-								WikiMap::getCurrentWikiId()
-							)->escaped()
-						),
-					'type' => 'warning',
-				] );
+				$info .= $codex->message()
+					->setContentText( $this->context->msg( 'renamewiki-info-requester-blocked',
+						$this->requestManager->getRequester()->getName(),
+						WikiMap::getCurrentWikiId()
+					)->text() )
+					->setType( 'warning' )
+					->build()->getHtml();
 			}
 
 			if ( $this->requestManager->getRequester()->isLocked() ) {
-				$info .= new MessageWidget( [
-					'label' => new HtmlSnippet(
-							$this->context->msg( 'renamewiki-info-requester-locked',
-								$this->requestManager->getRequester()->getName()
-							)->escaped()
-						),
-					'type' => 'error',
-				] );
+				$info .= $codex->message()
+					->setContentText( $this->context->msg( 'renamewiki-info-requester-locked',
+						$this->requestManager->getRequester()->getName()
+					)->text() )
+					->setType( 'error' )
+					->build()->getHtml();
 
 				$validRequest = false;
 				if ( $status === self::STATUS_PENDING || $status === self::STATUS_INPROGRESS ) {
@@ -254,6 +247,12 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 			}
 
 			if ( $this->config->get( ConfigNames::EnableAutomatedJob ) ) {
+				$validStatus = !in_array( $status, [
+					self::STATUS_COMPLETE,
+					self::STATUS_INPROGRESS,
+					self::STATUS_STARTING,
+				], true );
+
 				$formDescriptor += [
 					'handle-status' => [
 						'type' => 'select',
@@ -266,7 +265,6 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 						] ),
 						'default' => $status,
 						'disabled' => !$validRequest,
-						'cssclass' => 'ext-renamewiki-infuse',
 						'section' => 'handling',
 					],
 					'submit-handle' => [
@@ -274,20 +272,6 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 						'buttonlabel-message' => 'htmlform-submit',
 						'section' => 'handling',
 					],
-				];
-			}
-
-			if ( $this->config->get( ConfigNames::EnableAutomatedJob ) ) {
-				$validStatus = true;
-				if (
-					$status === self::STATUS_COMPLETE ||
-					$status === self::STATUS_INPROGRESS ||
-					$status === self::STATUS_STARTING
-				) {
-					$validStatus = false;
-				}
-
-				$formDescriptor += [
 					'handle-comment' => [
 						'type' => 'textarea',
 						'rows' => 6,
@@ -321,7 +305,6 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 						],
 						'default' => $status,
 						'disabled' => !$validRequest,
-						'cssclass' => 'ext-renamewiki-infuse',
 						'section' => 'handling',
 					],
 					'handle-comment' => [
@@ -342,7 +325,7 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 		return $formDescriptor;
 	}
 
-	public function getForm( int $requestID ): ?OOUIHTMLFormTabs {
+	public function getForm( int $requestID ): ?CodexHTMLFormTabs {
 		$this->requestManager->getById( $requestID );
 		$out = $this->context->getOutput();
 		if ( $requestID === 0 || !$this->requestManager->exists() ) {
@@ -353,18 +336,14 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 			return null;
 		}
 
-		$out->addModules( [ 'ext.renamewiki.oouiform' ] );
-		$out->addModuleStyles( [ 'ext.renamewiki.oouiform.styles' ] );
-		$out->addModuleStyles( [ 'oojs-ui-widgets.styles' ] );
-
 		$formDescriptor = $this->getFormDescriptor();
-		$htmlForm = new OOUIHTMLFormTabs( $formDescriptor, $this->context, 'renamewiki-section' );
+		$htmlForm = new CodexHTMLFormTabs( $formDescriptor, $this->context, 'renamewiki-section' );
 
 		$htmlForm->setId( 'renamewiki-request-viewer' );
 		$htmlForm->suppressDefaultSubmit();
 		$htmlForm->setSubmitCallback(
 			function ( array $formData, HTMLForm $form ) {
-				return $this->submitForm( $formData, $form );
+				$this->submitForm( $formData, $form );
 			}
 		);
 
@@ -421,8 +400,7 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 			}
 
 			if ( $this->requestManager->getNewWiki() !== $formData['edit-newwiki'] ) {
-				$changes[] = $this->context->msg(
-					'renamewiki-request-edited-newwiki',
+				$changes[] = $this->context->msg( 'renamewiki-request-edited-newwiki',
 					$this->requestManager->getNewWiki(),
 					$formData['edit-newwiki']
 				)->escaped();
@@ -499,25 +477,25 @@ class RenameWikiRequestViewer implements MirahezeRequestsStatus {
 					return;
 				}
 
-				if ( in_array( 'private', $changes ) ) {
+				if ( in_array( 'private', $changes, true ) ) {
 					$out->addHTML(
 						Html::successBox( $this->context->msg( 'renamewiki-success-private' )->escaped() )
 					);
 				}
 
-				if ( in_array( 'public', $changes ) ) {
+				if ( in_array( 'public', $changes, true ) ) {
 					$out->addHTML(
 						Html::successBox( $this->context->msg( 'renamewiki-success-public' )->escaped() )
 					);
 				}
 
-				if ( in_array( 'locked', $changes ) ) {
+				if ( in_array( 'locked', $changes, true ) ) {
 					$out->addHTML(
 						Html::successBox( $this->context->msg( 'renamewiki-success-locked' )->escaped() )
 					);
 				}
 
-				if ( in_array( 'unlocked', $changes ) ) {
+				if ( in_array( 'unlocked', $changes, true ) ) {
 					$out->addHTML(
 						Html::successBox( $this->context->msg( 'renamewiki-success-unlocked' )->escaped() )
 					);

@@ -44,7 +44,7 @@ abstract class RequestQueue extends SpecialPage implements MirahezeRequestsStatu
 	protected function lookupRequest( int $requestId ): void {
 		$viewer = $this->makeViewer();
 		$form = $viewer->getForm( $requestId );
-		$form->show();
+		$form?->show();
 	}
 
 	protected function getType(): string {

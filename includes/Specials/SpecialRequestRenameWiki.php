@@ -118,8 +118,8 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 			->fetchRow();
 
 // if ( (bool)$duplicate ) {
-//			return Status::newFatal( 'renamewiki-duplicate-request' );
-//		}
+//		return Status::newFatal( 'renamewiki-duplicate-request' );
+//	}
 
 		$timestamp = $dbw->timestamp();
 
@@ -168,7 +168,9 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 			$this->extensionRegistry->isLoaded( 'Echo' ) &&
 			$this->getConfig()->get( ConfigNames::UsersNotifiedOnAllRequests )
 		) {
-			$this->sendNotifications( $data['reason'], $this->getUser()->getName(), $requestID, $data['newwiki'] );
+			$this->sendNotifications(
+				$data['reason'], $this->getUser()->getName(), $requestID, $data['oldwiki'], $data['newwiki']
+			);
 		}
 
 		return Status::newGood();
@@ -195,6 +197,7 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 		string $reason,
 		string $requester,
 		string $requestID,
+		string $oldwiki,
 		string $newwiki
 	): void {
 		$notifiedUsers = array_filter(
@@ -244,7 +247,7 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 
 	/** @inheritDoc */
 	protected function getDisplayFormat(): string {
-		return 'ooui';
+		return 'codex';
 	}
 
 	/** @inheritDoc */
