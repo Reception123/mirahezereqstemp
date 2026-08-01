@@ -24,9 +24,9 @@ class RenameWikiRequestQueuePager extends RequestQueuePager {
 		string $oldwiki,
 		string $newwiki
 	) {
-		parent::__construct( $context, $dbService, $linkRenderer, $userFactory, $requester, $status, $type );
 		$this->oldwiki = $oldwiki;
 		$this->newwiki = $newwiki;
+		parent::__construct( $context, $dbService, $linkRenderer, $userFactory, $requester, $status, $type );
 	}
 
 	/** @inheritDoc */

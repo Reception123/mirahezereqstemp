@@ -101,7 +101,26 @@ class RenameWikiRequestViewer extends RequestViewer {
 				'raw' => true,
 				'section' => 'details',
 			],
+			'scope' => [
+				'type' => 'text',
+				'readonly' => true,
+				'label-message' => 'renamewiki-label-scope',
+				'default' => $this->context->msg(
+					'renamewiki-scope-' . $this->requestManager->getScope()
+				)->text(),
+				'section' => 'details',
+			],
 		];
+
+		if ( $this->requestManager->getScope() === 'changing' ) {
+			$formDescriptor['stewardlink'] = [
+				'type' => 'info',
+				'label-message' => 'renamewiki-label-stewardlink',
+				'default' => htmlspecialchars( $this->requestManager->getStewardLink() ),
+				'raw' => true,
+				'section' => 'details',
+			];
+		}
 
 		foreach ( $this->requestManager->getComments() as $comment ) {
 			$formDescriptor[ 'comment' . $comment['timestamp'] ] = [

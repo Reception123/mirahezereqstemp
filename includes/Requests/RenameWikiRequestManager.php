@@ -200,6 +200,14 @@ class RenameWikiRequestManager extends RequestManager {
 		return $this->row->request_reason;
 	}
 
+	public function getScope() {
+		return $this->row->request_scope;
+	}
+
+	public function getStewardLink() {
+		return $this->row->request_stewardlink;
+	}
+
 	public function getOldWiki() {
 		return $this->row->request_oldwiki;
 	}

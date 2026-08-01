@@ -9,4 +9,6 @@ $specialPageAliases['en'] = [
 	'RequestDPEQueue' => [ 'RequestDPEQueue' ],
 	'RequestRenameWiki' => [ 'RequestRenameWiki' ],
 	'RequestRenameWikiQueue' => [ 'RequestRenameWikiQueue' ],
+	'RequestWikiDeletion' => [ 'RequestWikiDeletion', 'RequestWikiUndeletion' ],
+	'RequestWikiDeletionQueue' => [ 'RequestWikiDeletionQueue' ],
 ];

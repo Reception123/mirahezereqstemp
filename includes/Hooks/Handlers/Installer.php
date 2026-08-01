@@ -25,5 +25,15 @@ class Installer implements LoadExtensionSchemaUpdatesHook {
 			'account_requests',
 			"$dir/$dbType/tables-generated.sql"
 		);
+
+		$updater->addExtensionTable(
+			'wikideletion_requests',
+			"$dir/$dbType/tables-generated.sql"
+		);
+
+		$updater->addExtensionTable(
+			'wikideletion_request_comments',
+			"$dir/$dbType/tables-generated.sql"
+		);
 	}
 }

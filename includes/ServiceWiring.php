@@ -8,6 +8,7 @@ use MediaWiki\Context\RequestContext;
 use MediaWiki\MediaWikiServices;
 use Miraheze\MirahezeRequests\Requests\RenameWikiRequestManager;
 use Miraheze\MirahezeRequests\Requests\RequestAccountManager;
+use Miraheze\MirahezeRequests\Requests\WikiDeletionRequestManager;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsDatabaseService;
 use Miraheze\MirahezeRequests\Services\MirahezeRequestsValidator;
 
@@ -38,6 +39,21 @@ return [
 				: null
 		);
 	},
+	'WikiDeletionRequestManager' => static function ( MediaWikiServices $services ): WikiDeletionRequestManager {
+		return new WikiDeletionRequestManager(
+			$services->getActorStoreFactory(),
+			$services->getExtensionRegistry(),
+			$services->getJobQueueGroupFactory(),
+			$services->getLinkRenderer(),
+			RequestContext::getMain(),
+			$services->get( 'MirahezeRequestsDatabaseService' ),
+			$services->getUserFactory(),
+			$services->getUserGroupManagerFactory(),
+			$services->has( 'ManageWikiModuleFactory' )
+				? $services->get( 'ManageWikiModuleFactory' )
+				: null
+		);
+	},
 	'MirahezeRequestsConfig' => static function ( MediaWikiServices $services ): Config {
 		return $services->getConfigFactory()->makeConfig( 'MirahezeRequests' );
 	},
@@ -50,8 +66,7 @@ return [
 			new ServiceOptions(
 				MirahezeRequestsValidator::CONSTRUCTOR_OPTIONS,
 				$services->get( 'MirahezeRequestsConfig' )
-			),
-			$services->getConnectionProvider()
+			)
 		);
 	}
 ];

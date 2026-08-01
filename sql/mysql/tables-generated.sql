@@ -15,6 +15,8 @@ CREATE TABLE /*_*/renamewiki_requests (
   ) NOT NULL,
   request_locked TINYINT UNSIGNED DEFAULT 0 NOT NULL,
   request_private TINYINT UNSIGNED DEFAULT 0 NOT NULL,
+  request_scope ENUM('keeping', 'changing') NOT NULL,
+  request_stewardlink VARCHAR(255) DEFAULT '' NOT NULL,
   INDEX request_actor_timestamp (
     request_actor, request_timestamp
   ),
@@ -34,6 +36,40 @@ CREATE TABLE /*_*/renamewiki_request_comments (
   request_comment_text BLOB NOT NULL,
   INDEX request_id (request_id),
   INDEX request_comment_timestamp (request_comment_timestamp),
+  PRIMARY KEY(request_comment_id)
+) /*$wgDBTableOptions*/;
+
+
+CREATE TABLE /*_*/wikideletion_requests (
+  request_id BIGINT UNSIGNED AUTO_INCREMENT NOT NULL,
+  request_actor BIGINT UNSIGNED NOT NULL,
+  request_timestamp BINARY(14) NOT NULL,
+  request_wiki VARCHAR(64) NOT NULL,
+  request_action ENUM('delete', 'undelete') NOT NULL,
+  request_reason BLOB NOT NULL,
+  request_status ENUM(
+    'complete', 'declined', 'failed',
+    'inprogress', 'pending', 'starting'
+  ) NOT NULL,
+  request_locked TINYINT UNSIGNED DEFAULT 0 NOT NULL,
+  INDEX wikideletion_request_actor_timestamp (
+    request_actor, request_timestamp
+  ),
+  INDEX wikideletion_request_timestamp (request_timestamp),
+  INDEX wikideletion_request_wiki (request_wiki),
+  INDEX wikideletion_request_status (request_status),
+  PRIMARY KEY(request_id)
+) /*$wgDBTableOptions*/;
+
+
+CREATE TABLE /*_*/wikideletion_request_comments (
+  request_comment_id BIGINT UNSIGNED AUTO_INCREMENT NOT NULL,
+  request_id BIGINT UNSIGNED NOT NULL,
+  request_comment_actor BIGINT UNSIGNED NOT NULL,
+  request_comment_timestamp BINARY(14) NOT NULL,
+  request_comment_text BLOB NOT NULL,
+  INDEX wikideletion_comment_request_id (request_id),
+  INDEX wikideletion_comment_timestamp (request_comment_timestamp),
   PRIMARY KEY(request_comment_id)
 ) /*$wgDBTableOptions*/;
 

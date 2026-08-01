@@ -53,11 +53,30 @@
 				"UserFactory"
 			],
 			"needsPage": false
+		},
+		"WikiDeletionJob": {
+			"class": "Miraheze\\MirahezeRequests\\Jobs\\WikiDeletionJob",
+			"services": [
+				"JobQueueGroupFactory",
+				"WikiDeletionRequestManager"
+			],
+			"needsPage": false
+		},
+		"WikiDeletionNotifyJob": {
+			"class": "Miraheze\\MirahezeRequests\\Jobs\\WikiDeletionNotifyJob",
+			"services": [
+				"ExtensionRegistry",
+				"MirahezeRequestsConfig",
+				"WikiDeletionRequestManager",
+				"UserFactory"
+			],
+			"needsPage": false
 		}
 	},
 	"GroupPermissions": {
 		"user": {
-			"request-renamewiki": true
+			"request-renamewiki": true,
+			"request-wikideletion": true
 		}
 	},
 	"AvailableRights": [
@@ -66,27 +85,33 @@
 		"request-renamewiki",
 		"view-private-renamewiki-requests",
 		"handle-requestaccount",
-		"request-account"
+		"request-account",
+		"handle-wikideletion-requests",
+		"request-wikideletion"
 	],
 	"LogActionsHandlers": {
 		"renamewiki/*": "MediaWiki\\Logging\\LogFormatter",
 		"renamewikiprivate/*": "MediaWiki\\Logging\\LogFormatter",
-		"requestaccount/*": "MediaWiki\\Logging\\LogFormatter"
+		"requestaccount/*": "MediaWiki\\Logging\\LogFormatter",
+		"wikideletion/*": "MediaWiki\\Logging\\LogFormatter"
 	},
 	"LogHeaders": {
 		"renamewiki": "renamewiki-log-header",
 		"renamewikiprivate": "renamewikiprivate-log-header",
-		"requestaccount": "requestaccount-log-header"
+		"requestaccount": "requestaccount-log-header",
+		"wikideletion": "wikideletion-log-header"
 	},
 	"LogNames": {
 		"renamewiki": "renamewiki-log-name",
 		"renamewikiprivate": "renamewikiprivate-log-name",
-		"requestaccount": "requestaccount-log-name"
+		"requestaccount": "requestaccount-log-name",
+		"wikideletion": "wikideletion-log-name"
 	},
 	"LogTypes": [
 		"renamewiki",
 		"renamewikiprivate",
-		"requestaccount"
+		"requestaccount",
+		"wikideletion"
 	],
 	"LogRestrictions": {
 		"renamewikiprivate": "view-private-renamewiki-requests"
@@ -163,6 +188,24 @@
 				"MirahezeRequestsValidator",
 				"UserFactory"
 			]
+		},
+		"RequestWikiDeletion": {
+			"class": "Miraheze\\MirahezeRequests\\Specials\\SpecialRequestWikiDeletion",
+			"services": [
+				"ConnectionProvider",
+				"MirahezeRequestsValidator",
+				"ExtensionRegistry",
+				"UserFactory"
+			]
+		},
+		"RequestWikiDeletionQueue": {
+			"class": "Miraheze\\MirahezeRequests\\Specials\\Queue\\SpecialRequestWikiDeletionQueue",
+			"services": [
+				"MirahezeRequestsDatabaseService",
+				"WikiDeletionRequestManager",
+				"MirahezeRequestsValidator",
+				"UserFactory"
+			]
 		}
 	},
 	"ResourceModules": {
@@ -222,6 +265,22 @@
 		"RenameWikiUsersNotifiedOnFailedRenameWikis": {
 			"value": [],
 			"description": "Array of usernames to send email notifications to for failed renamewikis. Users listed here must have a verified email address on their account. This doesn't do anything if the Echo extension is not installed or if $wgRenameWikiEnableAutomatedJob is not enabled."
+		},
+		"WikiDeletionEnableAutomatedJob": {
+			"value": true,
+			"description": "Whether to enable a job where a reviewer just has to 'approve' a wiki deletion/undeletion request and the job handles everything else (toggling the deleted flag via ManageWiki)."
+		},
+		"WikiDeletionHelpUrl": {
+			"value": "",
+			"description": "Full URL. If set, adds a help URL to Special:RequestWikiDeletion."
+		},
+		"WikiDeletionUsersNotifiedOnAllRequests": {
+			"value": [],
+			"description": "Array of usernames to send email notifications to for all wiki deletion/undeletion requests. Users listed here must have a verified email address on their account. This doesn't do anything if the Echo extension is not installed."
+		},
+		"WikiDeletionUsersNotifiedOnFailedRequests": {
+			"value": [],
+			"description": "Array of usernames to send email notifications to for failed wiki deletion/undeletion requests. Users listed here must have a verified email address on their account. This doesn't do anything if the Echo extension is not installed or if $wgWikiDeletionEnableAutomatedJob is not enabled."
 		}
 	},
 	"ConfigRegistry": {
@@ -233,10 +292,22 @@
 		"echo-subscriptions-email-renamewiki-request-comment": true,
 		"echo-subscriptions-email-renamewiki-request-status-update": true,
 		"echo-subscriptions-web-renamewiki-request-comment": true,
-		"echo-subscriptions-web-renamewiki-request-status-update": true
+		"echo-subscriptions-web-renamewiki-request-status-update": true,
+		"echo-subscriptions-email-wikideletion-wikideletion-failed": true,
+		"echo-subscriptions-email-wikideletion-new-request": true,
+		"echo-subscriptions-email-wikideletion-request-comment": true,
+		"echo-subscriptions-email-wikideletion-request-status-update": true,
+		"echo-subscriptions-web-wikideletion-request-comment": true,
+		"echo-subscriptions-web-wikideletion-request-status-update": true
 	},
 	"RateLimits": {
 		"request-renamewiki": {
+			"user": [
+				5,
+				60
+			]
+		},
+		"request-wikideletion": {
 			"user": [
 				5,
 				60

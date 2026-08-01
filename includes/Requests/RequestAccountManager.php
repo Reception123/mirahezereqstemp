@@ -194,11 +194,7 @@ class RequestAccountManager extends RequestManager {
 
 	public function userExists(): bool {
 		$user = $this->userFactory->newFromName( $this->getUsername() );
-
-		if ( $user->isRegistered() ) {
-			return true;
-		}
-		return false;
+		return $user !== false && $user->isRegistered();
 	}
 
 	public function invalidStatus(): bool {

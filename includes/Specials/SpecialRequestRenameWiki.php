@@ -86,6 +86,23 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 				'required' => true,
 				'validation-callback' => [ $this->validator, 'isValidReason' ],
 			],
+			'scope' => [
+				'type' => 'select',
+				'label-message' => 'renamewiki-label-scope',
+				'options-messages' => [
+					'renamewiki-scope-keeping' => 'keeping',
+					'renamewiki-scope-changing' => 'changing',
+				],
+				'default' => 'keeping',
+				'required' => true,
+			],
+			'stewardlink' => [
+				'type' => 'url',
+				'label-message' => 'renamewiki-label-stewardlink',
+				'help-message' => 'renamewiki-help-stewardlink',
+				'hide-if' => [ '!==', 'scope', 'changing' ],
+				'validation-callback' => [ $this->validator, 'isValidStewardLink' ],
+			],
 		];
 	}
 
@@ -130,6 +147,8 @@ class SpecialRequestRenameWiki extends FormSpecialPage
 				'request_oldwiki' => $data['oldwiki'],
 				'request_newwiki' => $data['newwiki'],
 				'request_reason' => $data['reason'],
+				'request_scope' => $data['scope'],
+				'request_stewardlink' => $data['scope'] === 'changing' ? $data['stewardlink'] : '',
 				'request_status' => self::STATUS_PENDING,
 				'request_actor' => $this->getUser()->getActorId(),
 				'request_timestamp' => $timestamp,

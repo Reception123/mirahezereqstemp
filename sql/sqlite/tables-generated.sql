@@ -11,7 +11,9 @@ CREATE TABLE /*_*/renamewiki_requests (
   request_reason BLOB NOT NULL,
   request_status TEXT NOT NULL,
   request_locked SMALLINT UNSIGNED DEFAULT 0 NOT NULL,
-  request_private SMALLINT UNSIGNED DEFAULT 0 NOT NULL
+  request_private SMALLINT UNSIGNED DEFAULT 0 NOT NULL,
+  request_scope TEXT NOT NULL,
+  request_stewardlink VARCHAR(255) DEFAULT '' NOT NULL
 );
 
 CREATE INDEX request_actor_timestamp ON /*_*/renamewiki_requests (
@@ -38,6 +40,41 @@ CREATE TABLE /*_*/renamewiki_request_comments (
 CREATE INDEX request_id ON /*_*/renamewiki_request_comments (request_id);
 
 CREATE INDEX request_comment_timestamp ON /*_*/renamewiki_request_comments (request_comment_timestamp);
+
+
+CREATE TABLE /*_*/wikideletion_requests (
+  request_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  request_actor BIGINT UNSIGNED NOT NULL,
+  request_timestamp BLOB NOT NULL,
+  request_wiki VARCHAR(64) NOT NULL,
+  request_action TEXT NOT NULL,
+  request_reason BLOB NOT NULL,
+  request_status TEXT NOT NULL,
+  request_locked SMALLINT UNSIGNED DEFAULT 0 NOT NULL
+);
+
+CREATE INDEX wikideletion_request_actor_timestamp ON /*_*/wikideletion_requests (
+  request_actor, request_timestamp
+);
+
+CREATE INDEX wikideletion_request_timestamp ON /*_*/wikideletion_requests (request_timestamp);
+
+CREATE INDEX wikideletion_request_wiki ON /*_*/wikideletion_requests (request_wiki);
+
+CREATE INDEX wikideletion_request_status ON /*_*/wikideletion_requests (request_status);
+
+
+CREATE TABLE /*_*/wikideletion_request_comments (
+  request_comment_id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+  request_id BIGINT UNSIGNED NOT NULL,
+  request_comment_actor BIGINT UNSIGNED NOT NULL,
+  request_comment_timestamp BLOB NOT NULL,
+  request_comment_text BLOB NOT NULL
+);
+
+CREATE INDEX wikideletion_comment_request_id ON /*_*/wikideletion_request_comments (request_id);
+
+CREATE INDEX wikideletion_comment_timestamp ON /*_*/wikideletion_request_comments (request_comment_timestamp);
 
 
 CREATE TABLE /*_*/account_requests (

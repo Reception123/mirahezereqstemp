@@ -26,11 +26,14 @@ class Main implements
 
 		$actions['request-renamewiki'] = 200;
 		$actions['request-account'] = 200;
+		$actions['request-wikideletion'] = 200;
 	}
 
 	public function onUserGetReservedNames( &$reservedUsernames ) {
 		$reservedUsernames[] = 'MirahezeRequests';
 		$reservedUsernames[] = 'RenameWiki Extension';
 		$reservedUsernames[] = 'RenameWiki Status Update';
+		$reservedUsernames[] = 'WikiDeletion Extension';
+		$reservedUsernames[] = 'WikiDeletion Status Update';
 	}
 }

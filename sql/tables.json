@@ -60,6 +60,22 @@
 				"comment": "",
 				"type": "mwtinyint",
 				"options": { "notnull": true, "unsigned": true, "default": 0 }
+			},
+			{
+				"name": "request_scope",
+				"comment": "Whether the wiki is keeping or changing its topic/scope as part of this rename",
+				"type": "mwenum",
+				"options": { "notnull": true,
+					"CustomSchemaOptions": {
+						"enum_values": [ "keeping", "changing" ]
+					}
+				}
+			},
+			{
+				"name": "request_stewardlink",
+				"comment": "Link to Steward approval, required when scope is 'changing'",
+				"type": "string",
+				"options": { "notnull": true, "length": 255, "default": "" }
 			}
 		],
 		"indexes": [
@@ -140,6 +156,146 @@
 			},
 			{
 				"name": "request_comment_timestamp",
+				"comment": "",
+				"columns": [ "request_comment_timestamp" ],
+				"unique": false
+			}
+		],
+		"pk": [ "request_comment_id" ]
+	},
+	{
+		"name": "wikideletion_requests",
+		"comment": "",
+		"columns": [
+			{
+				"name": "request_id",
+				"comment": "Unique auto-increment ID",
+				"type": "bigint",
+				"options": { "autoincrement": true, "notnull": true, "unsigned": true }
+			},
+			{
+				"name": "request_actor",
+				"comment": "",
+				"type": "bigint",
+				"options": { "notnull": true, "unsigned": true }
+			},
+			{
+				"name": "request_timestamp",
+				"comment": "",
+				"type": "mwtimestamp",
+				"options": { "notnull": true }
+			},
+			{
+				"name": "request_wiki",
+				"comment": "",
+				"type": "string",
+				"options": { "notnull": true, "length": 64 }
+			},
+			{
+				"name": "request_action",
+				"comment": "Whether this is a request to delete or undelete the wiki",
+				"type": "mwenum",
+				"options": { "notnull": true,
+					"CustomSchemaOptions": {
+						"enum_values": [ "delete", "undelete" ]
+					}
+				}
+			},
+			{
+				"name": "request_reason",
+				"comment": "",
+				"type": "blob",
+				"options": { "notnull": true, "length": 65530 }
+			},
+			{
+				"name": "request_status",
+				"comment": "",
+				"type": "mwenum",
+				"options": { "notnull": true,
+					"CustomSchemaOptions": {
+						"enum_values": [ "complete", "declined", "failed", "inprogress", "pending", "starting" ]
+					}
+				}
+			},
+			{
+				"name": "request_locked",
+				"comment": "",
+				"type": "mwtinyint",
+				"options": { "notnull": true, "unsigned": true, "default": 0 }
+			}
+		],
+		"indexes": [
+			{
+				"name": "wikideletion_request_actor_timestamp",
+				"comment": "",
+				"columns": [ "request_actor", "request_timestamp" ],
+				"unique": false
+			},
+			{
+				"name": "wikideletion_request_timestamp",
+				"comment": "",
+				"columns": [ "request_timestamp" ],
+				"unique": false
+			},
+			{
+				"name": "wikideletion_request_wiki",
+				"comment": "",
+				"columns": [ "request_wiki" ],
+				"unique": false
+			},
+			{
+				"name": "wikideletion_request_status",
+				"comment": "",
+				"columns": [ "request_status" ],
+				"unique": false
+			}
+		],
+		"pk": [ "request_id" ]
+	},
+	{
+		"name": "wikideletion_request_comments",
+		"comment": "",
+		"columns": [
+			{
+				"name": "request_comment_id",
+				"comment": "Unique auto-increment ID",
+				"type": "bigint",
+				"options": { "autoincrement": true, "notnull": true, "unsigned": true }
+			},
+			{
+				"name": "request_id",
+				"comment": "",
+				"type": "bigint",
+				"options": { "notnull": true, "unsigned": true }
+			},
+			{
+				"name": "request_comment_actor",
+				"comment": "",
+				"type": "bigint",
+				"options": { "notnull": true, "unsigned": true }
+			},
+			{
+				"name": "request_comment_timestamp",
+				"comment": "",
+				"type": "mwtimestamp",
+				"options": { "notnull": true }
+			},
+			{
+				"name": "request_comment_text",
+				"comment": "",
+				"type": "blob",
+				"options": { "notnull": true, "length": 65530 }
+			}
+		],
+		"indexes": [
+			{
+				"name": "wikideletion_comment_request_id",
+				"comment": "",
+				"columns": [ "request_id" ],
+				"unique": false
+			},
+			{
+				"name": "wikideletion_comment_timestamp",
 				"comment": "",
 				"columns": [ "request_comment_timestamp" ],
 				"unique": false

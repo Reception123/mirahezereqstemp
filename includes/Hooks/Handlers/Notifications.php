@@ -10,6 +10,10 @@ use Miraheze\MirahezeRequests\Notifications\EchoNewRequestPresentationModel;
 use Miraheze\MirahezeRequests\Notifications\EchoRenameWikiFailedPresentationModel;
 use Miraheze\MirahezeRequests\Notifications\EchoRequestCommentPresentationModel;
 use Miraheze\MirahezeRequests\Notifications\EchoRequestStatusUpdatePresentationModel;
+use Miraheze\MirahezeRequests\Notifications\EchoWikiDeletionFailedPresentationModel;
+use Miraheze\MirahezeRequests\Notifications\EchoWikiDeletionNewRequestPresentationModel;
+use Miraheze\MirahezeRequests\Notifications\EchoWikiDeletionRequestCommentPresentationModel;
+use Miraheze\MirahezeRequests\Notifications\EchoWikiDeletionRequestStatusUpdatePresentationModel;
 use Wikimedia\Rdbms\IConnectionProvider;
 
 class Notifications implements BeforeCreateEchoEventHook {
@@ -97,6 +101,76 @@ class Notifications implements BeforeCreateEchoEventHook {
 			'section' => 'alert',
 			'canNotifyAgent' => true,
 			'presentation-model' => EchoRequestStatusUpdatePresentationModel::class,
+			'immediate' => true,
+		];
+
+		$notificationCategories['wikideletion-wikideletion-failed'] = [
+			'priority' => 1,
+			'no-dismiss' => [ 'all' ],
+		];
+
+		$notificationCategories['wikideletion-new-request'] = [
+			'priority' => 2,
+			'no-dismiss' => [ 'all' ],
+		];
+
+		$notificationCategories['wikideletion-request-comment'] = [
+			'priority' => 3,
+			'no-dismiss' => [ 'email' ],
+			'tooltip' => 'echo-pref-tooltip-wikideletion-request-comment',
+		];
+
+		$notificationCategories['wikideletion-request-status-update'] = [
+			'priority' => 3,
+			'no-dismiss' => [ 'email' ],
+			'tooltip' => 'echo-pref-tooltip-wikideletion-request-status-update',
+		];
+
+		$notifications['wikideletion-wikideletion-failed'] = [
+			AttributeManager::ATTR_LOCATORS => [
+				[ [ UserLocator::class, 'locateEventAgent' ] ],
+			],
+			'category' => 'wikideletion-wikideletion-failed',
+			'group' => 'positive',
+			'section' => 'alert',
+			'canNotifyAgent' => true,
+			'presentation-model' => EchoWikiDeletionFailedPresentationModel::class,
+			'immediate' => true,
+		];
+
+		$notifications['wikideletion-new-request'] = [
+			AttributeManager::ATTR_LOCATORS => [
+				[ [ UserLocator::class, 'locateEventAgent' ] ],
+			],
+			'category' => 'wikideletion-new-request',
+			'group' => 'positive',
+			'section' => 'alert',
+			'canNotifyAgent' => true,
+			'presentation-model' => EchoWikiDeletionNewRequestPresentationModel::class,
+			'immediate' => true,
+		];
+
+		$notifications['wikideletion-request-comment'] = [
+			AttributeManager::ATTR_LOCATORS => [
+				[ [ UserLocator::class, 'locateEventAgent' ] ],
+			],
+			'category' => 'wikideletion-request-comment',
+			'group' => 'positive',
+			'section' => 'alert',
+			'canNotifyAgent' => true,
+			'presentation-model' => EchoWikiDeletionRequestCommentPresentationModel::class,
+			'immediate' => true,
+		];
+
+		$notifications['wikideletion-request-status-update'] = [
+			AttributeManager::ATTR_LOCATORS => [
+				[ [ UserLocator::class, 'locateEventAgent' ] ],
+			],
+			'category' => 'wikideletion-request-status-update',
+			'group' => 'positive',
+			'section' => 'alert',
+			'canNotifyAgent' => true,
+			'presentation-model' => EchoWikiDeletionRequestStatusUpdatePresentationModel::class,
 			'immediate' => true,
 		];
 	}

@@ -3,22 +3,22 @@
 namespace Miraheze\MirahezeRequests\Services;
 
 use MediaWiki\Config\ServiceOptions;
+use MediaWiki\MainConfigNames;
 use MediaWiki\Message\Message;
 use MessageLocalizer;
 use Miraheze\MirahezeRequests\ConfigNames;
 use Miraheze\MirahezeRequests\MirahezeRequestsStatus;
-use Wikimedia\Rdbms\IConnectionProvider;
 
 class MirahezeRequestsValidator {
 
 	public const CONSTRUCTOR_OPTIONS = [
 		ConfigNames::DatabaseSuffix,
+		MainConfigNames::LocalDatabases
 	];
 
 	public function __construct(
 		private readonly MessageLocalizer $messageLocalizer,
-		private readonly ServiceOptions $options,
-		private readonly IConnectionProvider $connectionProvider
+		private readonly ServiceOptions $options
 	) {
 		$options->assertRequiredOptions( self::CONSTRUCTOR_OPTIONS );
 	}
@@ -33,23 +33,6 @@ class MirahezeRequestsValidator {
 		return true;
 	}
 
-	/**
-	 * Looks up a wiki's row in cw_wikis directly, rather than relying on
-	 * $wgLocalDatabases, since that can lag behind the actual database
-	 * (e.g. a wiki created moments ago, or one that's been soft-deleted
-	 * but not yet purged).
-	 */
-	private function getWikiRow( string $wiki ): ?object {
-		$dbr = $this->connectionProvider->getReplicaDatabase( 'virtual-createwiki-central' );
-
-		return $dbr->newSelectQueryBuilder()
-			->select( [ 'wiki_dbname', 'wiki_deleted' ] )
-			->from( 'cw_wikis' )
-			->where( [ 'wiki_dbname' => $wiki ] )
-			->caller( __METHOD__ )
-			->fetchRow() ?: null;
-	}
-
 	private function validateDatabase( string $wiki, bool $mustExist ): Message|true {
 		if ( !preg_match( '/^[a-z0-9_]+$/i', $wiki ) ) {
 			return $this->messageLocalizer->msg( 'renamewiki-invalid-database-name' );
@@ -60,21 +43,13 @@ class MirahezeRequestsValidator {
 			return $suffixStatus;
 		}
 
-		$row = $this->getWikiRow( $wiki );
+		$exists = in_array( $wiki, $this->options->get( MainConfigNames::LocalDatabases ), true );
 
-		if ( $mustExist ) {
-			if ( !$row ) {
-				return $this->messageLocalizer->msg( 'renamewiki-invalid-source' );
-			}
-
-			return true;
+		if ( $mustExist && !$exists ) {
+			return $this->messageLocalizer->msg( 'renamewiki-invalid-source' );
 		}
 
-		if ( $row ) {
-			if ( (int)$row->wiki_deleted === 1 ) {
-				return $this->messageLocalizer->msg( 'renamewiki-invalid-target-deleted' );
-			}
-
+		if ( !$mustExist && $exists ) {
 			return $this->messageLocalizer->msg( 'renamewiki-invalid-target' );
 		}
 
@@ -89,6 +64,21 @@ class MirahezeRequestsValidator {
 		return $this->validateDatabase( $wiki, false );
 	}
 
+	/**
+	 * Format-only validation (charset + suffix), with no existence check
+	 * either way. Used for WikiDeletion, where whether the wiki "should"
+	 * exist depends on whether the request is to delete or undelete it -
+	 * so the choice of which existence check to apply isn't fixed here,
+	 * and is left to the reviewer to judge when handling the request.
+	 */
+	public function isValidWikiFormat( ?string $wiki ): Message|true {
+		if ( !preg_match( '/^[a-z0-9_]+$/i', $wiki ) ) {
+			return $this->messageLocalizer->msg( 'renamewiki-invalid-database-name' );
+		}
+
+		return $this->validateSuffix( $wiki );
+	}
+
 	public function isValidComment( ?string $comment, array $alldata ): Message|true {
 		if ( isset( $alldata['submit-comment'] ) && ( !$comment || ctype_space( $comment ) ) ) {
 			return $this->messageLocalizer->msg( 'htmlform-required' );
@@ -100,6 +90,22 @@ class MirahezeRequestsValidator {
 	public function isValidReason( ?string $reason ): Message|true {
 		if ( !$reason || ctype_space( $reason ) ) {
 			return $this->messageLocalizer->msg( 'htmlform-required' );
+		}
+
+		return true;
+	}
+
+	public function isValidStewardLink( ?string $link, array $alldata ): Message|true {
+		if ( ( $alldata['scope'] ?? '' ) !== 'changing' ) {
+			return true;
+		}
+
+		if ( !$link || ctype_space( $link ) ) {
+			return $this->messageLocalizer->msg( 'htmlform-required' );
+		}
+
+		if ( !preg_match( '#^https?://#i', $link ) ) {
+			return $this->messageLocalizer->msg( 'renamewiki-invalid-stewardlink' );
 		}
 
 		return true;

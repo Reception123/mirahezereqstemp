@@ -24,4 +24,12 @@ class ConfigNames {
 	public const UsersNotifiedOnAllRequests = 'RenameWikiUsersNotifiedOnAllRequests';
 
 	public const UsersNotifiedOnFailedRenameWikis = 'RenameWikiUsersNotifiedOnFailedRenameWikis';
+
+	public const WikiDeletionEnableAutomatedJob = 'WikiDeletionEnableAutomatedJob';
+
+	public const WikiDeletionHelpUrl = 'WikiDeletionHelpUrl';
+
+	public const WikiDeletionUsersNotifiedOnAllRequests = 'WikiDeletionUsersNotifiedOnAllRequests';
+
+	public const WikiDeletionUsersNotifiedOnFailedRequests = 'WikiDeletionUsersNotifiedOnFailedRequests';
 }

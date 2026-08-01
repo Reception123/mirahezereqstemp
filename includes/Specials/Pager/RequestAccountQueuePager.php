@@ -28,10 +28,10 @@ class RequestAccountQueuePager extends RequestQueuePager {
 		bool $canSeeIp
 
 	) {
-		parent::__construct( $context, $dbService, $linkRenderer, $userFactory, $requester, $status, $type );
 		$this->username = $username;
 		$this->email = $email;
 		$this->canSeeIp = $canSeeIp;
+		parent::__construct( $context, $dbService, $linkRenderer, $userFactory, $requester, $status, $type );
 	}
 
 	/** @inheritDoc */
