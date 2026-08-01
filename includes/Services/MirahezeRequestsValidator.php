@@ -24,6 +24,10 @@ class MirahezeRequestsValidator {
 	}
 
 	private function validateSuffix( string $wiki ): Message|true {
+		// TEMPORARILY DISABLED - see validateDatabase()/isValidWikiFormat()
+		return true;
+
+		/*
 		$suffix = $this->options->get( ConfigNames::DatabaseSuffix );
 
 		if ( !str_ends_with( $wiki, $suffix ) ) {
@@ -31,9 +35,16 @@ class MirahezeRequestsValidator {
 		}
 
 		return true;
+		*/
 	}
 
 	private function validateDatabase( string $wiki, bool $mustExist ): Message|true {
+		// TEMPORARILY DISABLED: wiki existence/suffix/format checks for
+		// RenameWiki are off. Restore by uncommenting the block below and
+		// removing the early `return true;`.
+		return true;
+
+		/*
 		if ( !preg_match( '/^[a-z0-9_]+$/i', $wiki ) ) {
 			return $this->messageLocalizer->msg( 'renamewiki-invalid-database-name' );
 		}
@@ -54,6 +65,7 @@ class MirahezeRequestsValidator {
 		}
 
 		return true;
+		*/
 	}
 
 	public function isValidDatabase( ?string $wiki ): Message|true {
@@ -72,11 +84,18 @@ class MirahezeRequestsValidator {
 	 * and is left to the reviewer to judge when handling the request.
 	 */
 	public function isValidWikiFormat( ?string $wiki ): Message|true {
+		// TEMPORARILY DISABLED: wiki format/suffix checks for WikiDeletion
+		// are off. Restore by uncommenting the block below and removing
+		// the early `return true;`.
+		return true;
+
+		/*
 		if ( !preg_match( '/^[a-z0-9_]+$/i', $wiki ) ) {
 			return $this->messageLocalizer->msg( 'renamewiki-invalid-database-name' );
 		}
 
 		return $this->validateSuffix( $wiki );
+		*/
 	}
 
 	public function isValidComment( ?string $comment, array $alldata ): Message|true {

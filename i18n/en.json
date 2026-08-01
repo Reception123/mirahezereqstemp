@@ -39,6 +39,7 @@
 	"requestaccount-username-help": "Please tell us what username you wish for your user account.",
 	"requestaccount-username-invalid": "This username is invalid or already in use. Please choose a different username.",
 	"requestaccount-notes-created": "Account created successfully.",
+	"requestaccount-notes-created-mail-failed": "Account created successfully, but the notification email could not be sent: $1. The requester will need to be given their login details another way.",
 	"requestaccount-notes-already-exists": "An account with this username already existed.",
 	"requestaccount-notes-invalid-username": "Account creation failed: the username is not valid.",
 	"requestaccount-notes-creation-failed": "Account creation failed: $1",

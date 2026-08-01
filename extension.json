@@ -32,7 +32,8 @@
 			"services": [
 				"UserFactory",
 				"AuthManager",
-				"RequestAccountManager"
+				"RequestAccountManager",
+				"MainConfig"
 			],
 			"needsPage": false
 		},

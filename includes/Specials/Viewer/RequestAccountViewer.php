@@ -26,16 +26,15 @@ class RequestAccountViewer extends RequestViewer {
 		$codex = new Codex();
 		$authority = $this->context->getAuthority();
 		$isHandler = $authority->isAllowed( 'handle-requestaccount' );
-		$isOwner = $this->requestManager->getRequester()->equals( $this->context->getUser() );
 
-		if ( !$isHandler && !$isOwner ) {
+		if ( !$isHandler ) {
 			$this->context->getOutput()->addHTML(
 				Html::errorBox( $this->context->msg( 'mirahezerequests-nopermission' )->escaped() )
 			);
 			return [];
 		}
 
-		$canSeeIp = $isOwner || $this->requestManager->canSeeIp( $this->context->getUser() );
+		$canSeeIp = $this->requestManager->canSeeIp( $this->context->getUser() );
 
 		$formDescriptor = [
 			'username' => [
@@ -237,14 +236,14 @@ class RequestAccountViewer extends RequestViewer {
 	protected function submitForm(
 		array $formData,
 		HTMLForm $form,
-	): void {
+	): bool {
 		$out = $this->context->getOutput();
 
 		if ( $this->requestManager->invalidStatus() ) {
 			$out->addHTML( Html::errorBox(
 				$this->context->msg( 'mirahezerequests-status-conflict' )->escaped()
 			) );
-			return;
+			return true;
 		}
 
 		$username = $this->requestManager->getUsername();
@@ -264,7 +263,7 @@ class RequestAccountViewer extends RequestViewer {
 			$logEntry->publish( $logEntry->insert() );
 
 			$out->redirect( $requestTitle->getFullURL() );
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-decline'] ) ) {
@@ -282,5 +281,7 @@ class RequestAccountViewer extends RequestViewer {
 
 			$out->redirect( $requestTitle->getFullURL() );
 		}
+
+		return true;
 	}
 }

@@ -326,7 +326,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 	protected function submitForm(
 		array $formData,
 		HTMLForm $form
-	): void {
+	): bool {
 		$user = $form->getUser();
 		if ( !$user->isRegistered() ) {
 			throw new UserNotLoggedIn( 'exception-nologin-text', 'exception-nologin' );
@@ -342,11 +342,11 @@ class WikiDeletionRequestViewer extends RequestViewer {
 				$out->addHTML(
 					Html::successBox( $this->context->msg( 'wikideletion-comment-success' )->escaped() )
 				);
-				return;
+				return true;
 			}
 
 			$out->addHTML( Html::errorBox( $this->context->msg( 'wikideletion-duplicate-comment' )->escaped() ) );
-			return;
+			return true;
 		}
 
 		$session->remove( 'previous_posted_comment' );
@@ -387,7 +387,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 
 				$out->addHTML( Html::errorBox( $this->context->msg( 'wikideletion-no-changes' )->escaped() ) );
 
-				return;
+				return true;
 			}
 
 			if ( $this->requestManager->getStatus() === self::STATUS_DECLINED ) {
@@ -416,7 +416,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 
 			$out->addHTML( Html::successBox( $this->context->msg( 'wikideletion-edit-success' )->escaped() ) );
 
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-handle'] ) ) {
@@ -438,7 +438,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 
 				if ( !$changes ) {
 					$out->addHTML( Html::errorBox( $this->context->msg( 'wikideletion-no-changes' )->escaped() ) );
-					return;
+					return true;
 				}
 
 				if ( in_array( 'locked', $changes, true ) ) {
@@ -453,7 +453,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 					);
 				}
 
-				return;
+				return true;
 			}
 
 			if ( isset( $formData['handle-status'] ) ) {
@@ -463,7 +463,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 
 				$this->handleStatusUpdate( $formData, $user );
 				$this->requestManager->endAtomic( __METHOD__ );
-				return;
+				return true;
 			}
 		}
 
@@ -476,7 +476,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 				$this->context->msg( 'wikideletion-status-conflict' )->escaped()
 			) );
 
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-decline'] ) ) {
@@ -484,13 +484,13 @@ class WikiDeletionRequestViewer extends RequestViewer {
 			$this->requestManager->startAtomic( __METHOD__ );
 			$this->handleStatusUpdate( $formData, $user );
 			$this->requestManager->endAtomic( __METHOD__ );
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-start'] ) ) {
 			if ( $this->requestManager->getStatus() === self::STATUS_COMPLETE ) {
 				// Don't rerun a job that is already completed.
-				return;
+				return true;
 			}
 
 			$this->requestManager->setStatus( self::STATUS_STARTING );
@@ -499,6 +499,7 @@ class WikiDeletionRequestViewer extends RequestViewer {
 				$this->context->msg( 'wikideletion-started' )->escaped()
 			) );
 		}
+		return true;
 	}
 
 	private function handleStatusUpdate( array $formData, User $user ): void {

@@ -4,10 +4,12 @@ namespace Miraheze\MirahezeRequests\Jobs;
 
 use MediaWiki\Auth\AuthManager;
 use MediaWiki\Auth\TemporaryPasswordAuthenticationRequest;
+use MediaWiki\Config\Config;
 use MediaWiki\JobQueue\Job;
 use MediaWiki\Logging\ManualLogEntry;
 use MediaWiki\Mail\MailAddress;
 use MediaWiki\Mail\UserMailer;
+use MediaWiki\MainConfigNames;
 use MediaWiki\User\User;
 use MediaWiki\User\UserFactory;
 use Miraheze\MirahezeRequests\MirahezeRequestsStatus;
@@ -25,6 +27,7 @@ class CreateAccountJob extends Job implements MirahezeRequestsStatus {
 		private readonly UserFactory $userFactory,
 		private readonly AuthManager $authManager,
 		private readonly RequestAccountManager $requestManager,
+		private readonly Config $mainConfig,
 	) {
 		parent::__construct( self::JOB_NAME, $params );
 		$this->id = $params['id'];
@@ -93,8 +96,17 @@ class CreateAccountJob extends Job implements MirahezeRequestsStatus {
 		$subjectMessage = wfMessage( 'requestaccount-created-email-title' );
 		$bodyMessage = wfMessage( 'requestaccount-created-email-text', $username, $newTempPassword );
 
-		$from = MailAddress::newFromUser( $sysUser );
-		UserMailer::send(
+		// Use the site's configured password-sender address, not the
+		// MirahezeRequests system user's own email (which is unset,
+		// since it's an auto-created account with no email configured -
+		// that produced a blank/invalid From header and silently broke
+		// delivery on some mail transports).
+		$from = new MailAddress(
+			$this->mainConfig->get( MainConfigNames::PasswordSender ),
+			wfMessage( 'emailsender' )->inContentLanguage()->text()
+		);
+
+		$mailStatus = UserMailer::send(
 			new MailAddress( $email, $username ),
 			$from,
 			$subjectMessage->text(),
@@ -117,6 +129,18 @@ class CreateAccountJob extends Job implements MirahezeRequestsStatus {
 		$logEntry->setComment( '' );
 		$logEntry->setParameters( [ '4::userid' => $user->getId() ] );
 		$logEntry->publish( $logEntry->insert() );
+
+		if ( !$mailStatus->isGood() ) {
+			$this->requestManager->resolve(
+				self::STATUS_COMPLETE, $performer,
+				wfMessage(
+					'requestaccount-notes-created-mail-failed',
+					$mailStatus->getWikiText()
+				)->text()
+			);
+
+			return true;
+		}
 
 		$this->requestManager->resolve(
 			self::STATUS_COMPLETE, $performer,

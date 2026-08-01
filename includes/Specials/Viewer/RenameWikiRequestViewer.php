@@ -373,7 +373,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 	protected function submitForm(
 		array $formData,
 		HTMLForm $form
-	): void {
+	): bool {
 		$user = $form->getUser();
 		if ( !$user->isRegistered() ) {
 			throw new UserNotLoggedIn( 'exception-nologin-text', 'exception-nologin' );
@@ -387,11 +387,11 @@ class RenameWikiRequestViewer extends RequestViewer {
 				$session->set( 'previous_posted_comment', $formData['comment'] );
 				$this->requestManager->addComment( $formData['comment'], $user );
 				$out->addHTML( Html::successBox( $this->context->msg( 'renamewiki-comment-success' )->escaped() ) );
-				return;
+				return true;
 			}
 
 			$out->addHTML( Html::errorBox( $this->context->msg( 'renamewiki-duplicate-comment' )->escaped() ) );
-			return;
+			return true;
 		}
 
 		$session->remove( 'previous_posted_comment' );
@@ -432,7 +432,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 
 				$out->addHTML( Html::errorBox( $this->context->msg( 'renamewiki-no-changes' )->escaped() ) );
 
-				return;
+				return true;
 			}
 
 			if ( $this->requestManager->getStatus() === self::STATUS_DECLINED ) {
@@ -461,7 +461,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 
 			$out->addHTML( Html::successBox( $this->context->msg( 'renamewiki-edit-success' )->escaped() ) );
 
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-handle'] ) ) {
@@ -493,7 +493,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 
 				if ( !$changes ) {
 					$out->addHTML( Html::errorBox( $this->context->msg( 'renamewiki-no-changes' )->escaped() ) );
-					return;
+					return true;
 				}
 
 				if ( in_array( 'private', $changes, true ) ) {
@@ -520,7 +520,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 					);
 				}
 
-				return;
+				return true;
 			}
 
 			if ( isset( $formData['handle-status'] ) ) {
@@ -530,7 +530,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 
 				$this->handleStatusUpdate( $formData, $user );
 				$this->requestManager->endAtomic( __METHOD__ );
-				return;
+				return true;
 			}
 		}
 
@@ -543,7 +543,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 				$this->context->msg( 'renamewiki-status-conflict' )->escaped()
 			) );
 
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-decline'] ) ) {
@@ -551,13 +551,13 @@ class RenameWikiRequestViewer extends RequestViewer {
 			$this->requestManager->startAtomic( __METHOD__ );
 			$this->handleStatusUpdate( $formData, $user );
 			$this->requestManager->endAtomic( __METHOD__ );
-			return;
+			return true;
 		}
 
 		if ( isset( $formData['submit-start'] ) ) {
 			if ( $this->requestManager->getStatus() === self::STATUS_COMPLETE ) {
 				// Don't rerun a job that is already completed.
-				return;
+				return true;
 			}
 
 			$this->requestManager->setStatus( self::STATUS_STARTING );
@@ -566,6 +566,7 @@ class RenameWikiRequestViewer extends RequestViewer {
 				$this->context->msg( 'renamewiki-renamewiki-started' )->escaped()
 			) );
 		}
+		return true;
 	}
 
 	private function handleStatusUpdate( array $formData, User $user ): void {
